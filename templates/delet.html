@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Edit category{% endblock %}
+{% block content %}
+<h3 class="page-title">Edit category</h3>
+<div class="card mt-3" style="max-width: 520px"><div class="card-body">
+  <form method="post">
+    {{ csrf() }}
+    {% with prefix='edit' %}{% include '_category_form_fields.html' %}{% endwith %}
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary" type="submit">Save changes</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('categories.list_categories') }}">Cancel</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}
