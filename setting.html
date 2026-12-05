@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import csrf %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h3 class="page-title">Settings</h3>
+<p class="page-subtitle">Currency and notifications.</p>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-header">Preferences</div><div class="card-body">
+    <form method="post">{{ csrf() }}
+      <div class="mb-3"><label class="form-label">Currency</label>
+        <select class="form-select" name="currency">
+          {% for code, symbol in currencies.items() %}<option value="{{ code }}" {{ 'selected' if settings.currency == code }}>{{ code }} ({{ symbol }})</option>{% endfor %}
+        </select>
+        <div class="form-text">Only the displayed symbol changes. Amounts are not converted - this app does not use live exchange rates.</div></div>
+      <input type="hidden" name="theme" value="light">
+      <button class="btn btn-primary" type="submit">Save settings</button>
+    </form>
+  </div></div></div>
+
+  <div class="col-lg-5"><div class="card border-danger"><div class="card-header text-danger">Delete account</div><div class="card-body">
+    <p class="small text-muted">This permanently deletes your account, transactions and notifications. It cannot be undone.</p>
+    <form method="post" action="{{ url_for('settings.delete_account') }}" data-confirm="Permanently delete your account and all data?">{{ csrf() }}
+      <div class="mb-3"><label class="form-label">Your password</label><input type="password" class="form-control" name="password" required autocomplete="current-password"></div>
+      <div class="mb-3"><label class="form-label">Type DELETE to confirm</label><input class="form-control" name="confirm_text" required></div>
+      <button class="btn btn-danger" type="submit">Delete my account</button>
+    </form>
+  </div></div></div>
+</div>
+{% endblock %}

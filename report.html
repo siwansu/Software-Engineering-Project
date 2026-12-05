@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import empty_state %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div><h3 class="page-title">Reports</h3><p class="page-subtitle mb-0">{{ report.title }}</p></div>
+</div>
+
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="row g-2 align-items-end" id="report-form">
+    <div class="col-6 col-md-2"><label class="form-label small">Report</label>
+      <select class="form-select" name="period" id="period">
+        <option value="monthly" {{ 'selected' if report.period == 'monthly' }}>Monthly</option>
+        <option value="annual" {{ 'selected' if report.period == 'annual' }}>Annual</option>
+        <option value="custom" {{ 'selected' if report.period == 'custom' }}>Custom dates</option>
+      </select></div>
+    <div class="col-6 col-md-2 period-field" data-for="monthly"><label class="form-label small">Month</label>
+      <input type="month" class="form-control" name="month" value="{{ report.start.strftime('%Y-%m') if report.period == 'monthly' else default_month }}"></div>
+    <div class="col-6 col-md-2 period-field" data-for="annual"><label class="form-label small">Year</label>
+      <input type="number" class="form-control" name="year" min="2000" max="2100" value="{{ report.start.year if report.period == 'annual' else default_year }}"></div>
+    <div class="col-6 col-md-2 period-field" data-for="custom"><label class="form-label small">From</label>
+      <input type="date" class="form-control" name="date_from" value="{{ report.start if report.period == 'custom' else '' }}"></div>
+    <div class="col-6 col-md-2 period-field" data-for="custom"><label class="form-label small">To</label>
+      <input type="date" class="form-control" name="date_to" value="{{ report.end if report.period == 'custom' else '' }}"></div>
+    <div class="col-12 col-md-3"><label class="form-label small">Category</label>
+      <select class="form-select" name="category">
+        <option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if report.category_id == c.id }}>{{ c.name }} ({{ c.type }})</option>{% endfor %}
+      </select></div>
+    <div class="col-12 col-md-auto"><button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Show report</button></div>
+  </form>
+</div></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card stat-card"><div><div class="stat-label">Income</div><div class="stat-value text-income">{{ report.income|money }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card"><div><div class="stat-label">Expenses</div><div class="stat-value text-expense">{{ report.expense|money }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card"><div><div class="stat-label">Savings</div><div class="stat-value {{ 'text-expense' if report.savings < 0 }}">{{ report.savings|money }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card"><div><div class="stat-label">Savings rate</div>
+    <div class="stat-value">{% if report.savings_rate is not none %}{{ report.savings_rate }}%{% else %}—{% endif %}</div>
+    <small class="text-muted">{{ report.count }} transaction{{ '' if report.count == 1 else 's' }}</small></div></div></div>
+</div>
+
+{% if report.count %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header">Spending trend ({{ 'by day' if report.period == 'monthly' else 'by month' }})</div>
+    <div class="card-body"><div class="chart-box"><canvas data-chart='{{ trend_chart|tojson }}' data-symbol="{{ currency_symbol }}"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Income vs expenses</div>
+    <div class="card-body"><div class="chart-box"><canvas data-chart='{{ comparison_chart|tojson }}' data-symbol="{{ currency_symbol }}"></canvas></div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Expenses by category</div>
+    <div class="card-body">
+      {% if report.expense_categories %}<div class="chart-box"><canvas data-chart='{{ category_chart|tojson }}' data-symbol="{{ currency_symbol }}"></canvas></div>
+      {% else %}{{ empty_state('pie-chart', 'No expenses', 'Nothing to chart for this selection.') }}{% endif %}
+    </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Expense report</div><div class="card-body p-0">
+    <table class="table mb-0"><tbody>
+      {% for c in report.expense_categories %}<tr><td>{{ c.name }}</td><td class="text-end">{{ c.total|money }}</td></tr>
+      {% else %}<tr><td class="text-muted">No expenses</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Income report</div><div class="card-body p-0">
+    <table class="table mb-0"><tbody>
+      {% for c in report.income_categories %}<tr><td>{{ c.name }}</td><td class="text-end">{{ c.total|money }}</td></tr>
+      {% else %}<tr><td class="text-muted">No income</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+{% else %}
+<div class="card"><div class="card-body">{{ empty_state('bar-chart-line', 'No data for this report', 'Choose another period or add transactions.') }}</div></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Show only the date inputs that match the chosen report type
+  (function () {
+    var select = document.getElementById("period");
+    function update() {
+      document.querySelectorAll(".period-field").forEach(function (el) {
+        el.style.display = el.getAttribute("data-for") === select.value ? "" : "none";
+      });
+    }
+    select.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}

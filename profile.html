@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import field %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<h3 class="page-title">Profile</h3>
+<p class="page-subtitle">Member since {{ user.created_at.strftime('%d %B %Y') }}</p>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header">Your details</div><div class="card-body">
+    <form method="post" action="{{ url_for('profile.index') }}" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.name) }}{{ field(form.email) }}
+      <button class="btn btn-primary" type="submit" name="{{ form.submit.name }}" value="1">Save profile</button>
+    </form>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Change password</div><div class="card-body">
+    <form method="post" action="{{ url_for('profile.change_password') }}" novalidate>
+      {{ password_form.hidden_tag() }}
+      {{ field(password_form.current_password) }}{{ field(password_form.new_password) }}{{ field(password_form.confirm_password) }}
+      <button class="btn btn-primary" type="submit">Change password</button>
+    </form>
+  </div></div></div>
+</div>
+{% endblock %}
