@@ -1,0 +1,18 @@
+{# Shared fields for add / edit category. Expects: icons, category (optional) #}
+<div class="mb-3"><label class="form-label">Name</label>
+  <input class="form-control" name="name" maxlength="60" required value="{{ category.name if category else '' }}"></div>
+<div class="mb-3"><label class="form-label">Type</label>
+  <select class="form-select" name="type">
+    <option value="expense" {{ 'selected' if category and category.type == 'expense' }}>Expense</option>
+    <option value="income" {{ 'selected' if category and category.type == 'income' }}>Income</option>
+  </select></div>
+<div class="mb-3"><label class="form-label">Colour</label>
+  <input type="color" class="form-control form-control-color color-input" name="color" value="{{ category.color if category else '#4f46e5' }}"></div>
+<div class="mb-3"><label class="form-label">Icon</label>
+  <div class="icon-choices">
+    {% for icon in icons %}
+      <input type="radio" name="icon" id="icon-{{ prefix }}-{{ icon }}" value="{{ icon }}"
+             {% if (category and category.icon == icon) or (not category and loop.first) %}checked{% endif %}>
+      <label for="icon-{{ prefix }}-{{ icon }}"><i class="bi bi-{{ icon }}"></i></label>
+    {% endfor %}
+  </div></div>

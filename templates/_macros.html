@@ -1,0 +1,23 @@
+{# Reusable template pieces: form fields and empty states #}
+
+{% macro field(f, type='text') %}
+  <div class="mb-3">
+    {{ f.label(class_='form-label') }}
+    {% if type == 'select' %}
+      {{ f(class_='form-select' + (' is-invalid' if f.errors else '')) }}
+    {% else %}
+      {{ f(class_='form-control' + (' is-invalid' if f.errors else ''), **kwargs) }}
+    {% endif %}
+    {% for error in f.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro empty_state(icon, title, text) %}
+  <div class="empty-state">
+    <i class="bi bi-{{ icon }}"></i>
+    <h6>{{ title }}</h6>
+    <p class="text-muted mb-0">{{ text }}</p>
+  </div>
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
