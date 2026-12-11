@@ -1,0 +1,84 @@
+name: Browser Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: test123
+          MARIADB_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USER: root
+      DB_PASSWORD: test123
+      SECRET_KEY: test-secret
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install requirements
+        run: |
+          pip install -r requirements.txt
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Create database
+        run: |
+          docker exec -i ${{ job.services.mysql.id }} mariadb -uroot -ptest123 < database/expense_tracker.sql
+
+      - name: Start website
+        run: |
+          flask --app app run > server.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5000/login
+
+      - name: Test browser
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto("http://127.0.0.1:5000/login")
+
+              expect(page.locator("#email")).to_be_visible()
+              expect(page.locator("#password")).to_be_visible()
+              print("Login form passed")
+
+              page.get_by_role("link", name="Register", exact=True).click()
+              expect(page).to_have_url("http://127.0.0.1:5000/register")
+              expect(page.locator("#name")).to_be_visible()
+              expect(page.locator("#email")).to_be_visible()
+              expect(page.locator("#confirm_password")).to_be_visible()
+              print("Registration page passed")
+
+              page.get_by_role("link", name="Log in", exact=True).click()
+              expect(page).to_have_url("http://127.0.0.1:5000/login")
+              print("Navigation passed")
+
+              browser.close()
+          PY
