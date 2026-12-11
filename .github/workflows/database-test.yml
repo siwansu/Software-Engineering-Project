@@ -1,0 +1,34 @@
+name: Database Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  database-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: test123
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Test SQL file
+        run: |
+          docker exec -i ${{ job.services.mysql.id }} mariadb -uroot -ptest123 < database/expense_tracker.sql
+
+      - name: Check database tables
+        run: |
+          docker exec ${{ job.services.mysql.id }} mariadb -uroot -ptest123 -e "USE expense_tracker; SHOW TABLES;"
