@@ -1,0 +1,22 @@
+name: JavaScript Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  javascript-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check JavaScript
+        run: |
+          node --check static/js/script.js
+          node --check static/js/charts.js

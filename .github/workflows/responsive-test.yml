@@ -1,0 +1,92 @@
+name: Responsive Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  responsive-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: test123
+          MARIADB_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USER: root
+      DB_PASSWORD: test123
+      SECRET_KEY: test-secret
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install requirements
+        run: |
+          pip install -r requirements.txt
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Create database
+        run: |
+          docker exec -i ${{ job.services.mysql.id }} mariadb -uroot -ptest123 < database/expense_tracker.sql
+
+      - name: Start website
+        run: |
+          flask --app app run > server.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5000/login
+
+      - name: Test responsive design
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+
+              devices = {
+                  "Mobile": 375,
+                  "Tablet": 768,
+                  "Desktop": 1440
+              }
+
+              for device, width in devices.items():
+                  page.set_viewport_size({
+                      "width": width,
+                      "height": 900
+                  })
+
+                  for route in ["/login", "/register"]:
+                      page.goto("http://127.0.0.1:5000" + route)
+
+                      expect(page.locator("#email")).to_be_visible()
+                      expect(page.locator("#password")).to_be_visible()
+
+                      assert page.evaluate(
+                          "document.documentElement.scrollWidth <= window.innerWidth"
+                      ), f"{device} layout failed on {route}"
+
+                      print(f"{device} {route} passed")
+
+              browser.close()
+          PY

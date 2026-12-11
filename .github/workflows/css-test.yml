@@ -1,0 +1,20 @@
+name: CSS Test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  css-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project files
+        uses: actions/checkout@v4
+
+      - name: Install CSS checker
+        run: npm install --no-save stylelint
+
+      - name: Check CSS
+        run: |
+          echo '{"rules":{"block-no-empty":true,"color-no-invalid-hex":true}}' > .stylelintrc.json
+          npx stylelint "static/css/**/*.css"
